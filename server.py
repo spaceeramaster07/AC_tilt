@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 import time
 from typing import Any, Dict, Optional, Set
+import webbrowser
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
@@ -48,6 +49,7 @@ class ControllerHub:
         self.last_broadcast: float = 0.0
         self.lan_ip: str = get_primary_lan_ip()
         self.port: int = SERVER_PORT
+        self.open_browser: bool = False
         self.ffb_heavy: float = 0.0
         self.ffb_light: float = 0.0
         self.ffb_intensity: float = 0.0
@@ -230,6 +232,16 @@ async def lifespan(_app: FastAPI):
 
     watchdog_task = asyncio.create_task(_watchdog_loop())
     ffb_task = asyncio.create_task(_ffb_loop())
+
+    async def _delayed_open_browser() -> None:
+        await asyncio.sleep(0.7)
+        try:
+            webbrowser.open(hub.pc_url)
+        except Exception:
+            pass
+
+    if hub.open_browser:
+        asyncio.create_task(_delayed_open_browser())
     try:
         yield
     finally:
@@ -357,11 +369,13 @@ async def ws_monitor(websocket: WebSocket) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Assetto Corsa Mobile Tilt Controller Server")
+    parser = argparse.ArgumentParser(description="AC_tilt — Assetto Corsa Mobile Tilt Controller Server")
     parser.add_argument("--port", type=int, default=8443, help="HTTPS port (default: 8443)")
+    parser.add_argument("--open-browser", action="store_true", help="Open the PC dashboard in the default browser once ready")
     args = parser.parse_args()
 
     hub.port = args.port
+    hub.open_browser = args.open_browser
     hub.lan_ip = get_primary_lan_ip()
     cert_path, key_path = ensure_tls_cert(CERT_DIR)
     hub.print_startup_banner()
