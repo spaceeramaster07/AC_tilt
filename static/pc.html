@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AC_tilt — PC Dashboard</title>
+  <style>
+    :root {
+      --bg: #080b12;
+      --card: #111622;
+      --card-2: #171d2d;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #eef2f8;
+      --muted: #8b95a8;
+      --green: #10d876;
+      --red: #ff3b5c;
+      --blue: #3b82f6;
+      --yellow: #ffcf33;
+      --cyan: #22d3ee;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 0%, #161f33 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      padding: 24px;
+    }
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+    .title-wrap p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .badges {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--red);
+    }
+    .dot.ok { background: var(--green); box-shadow: 0 0 10px rgba(16, 216, 118, 0.7); }
+    .dot.warn { background: var(--yellow); box-shadow: 0 0 10px rgba(255, 207, 51, 0.6); }
+
+    .alert-banner {
+      display: none;
+      padding: 14px 18px;
+      border-radius: 14px;
+      background: rgba(255, 207, 51, 0.1);
+      border: 1px solid rgba(255, 207, 51, 0.45);
+      color: #fde68a;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .alert-banner.visible { display: block; }
+    .alert-banner code {
+      background: rgba(0, 0, 0, 0.35);
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: #fff;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: linear-gradient(180deg, var(--card) 0%, #0d111b 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #cbd5e1;
+      text-transform: uppercase;
+    }
+
+    /* QR Card */
+    .qr-box {
+      background: #fff;
+      border-radius: 14px;
+      padding: 12px;
+      width: 220px;
+      height: 220px;
+      margin: 0 auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qr-box svg {
+      width: 100%;
+      height: 100%;
+    }
+    .url-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 14px;
+      text-align: center;
+      color: var(--cyan);
+      word-break: break-all;
+      margin-bottom: 12px;
+    }
+    .qr-steps {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    /* Live Telemetry Card */
+    .telemetry-top {
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+    @media (max-width: 560px) {
+      .telemetry-top { grid-template-columns: 1fr; }
+    }
+    .wheel-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .wheel-svg {
+      width: 180px;
+      height: 180px;
+    }
+    .wheel-metrics {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bars {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .bar-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .bar-track {
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+      position: relative;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.03s linear;
+    }
+    .bar-fill.gas { background: linear-gradient(90deg, #059669, var(--green)); }
+    .bar-fill.brake { background: linear-gradient(90deg, #be123c, var(--red)); }
+    .bar-fill.clutch { background: linear-gradient(90deg, #1d4ed8, var(--blue)); }
+    .bar-fill.ffb { background: linear-gradient(90deg, #d97706, var(--yellow)); }
+    .test-btn {
+      margin-left: 8px;
+      padding: 2px 9px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 207, 51, 0.5);
+      background: rgba(255, 207, 51, 0.14);
+      color: var(--yellow);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .test-btn:active { background: rgba(255, 207, 51, 0.3); }
+    .bar-fill.steer {
+      position: absolute;
+      left: 50%;
+      width: 0%;
+      background: linear-gradient(90deg, #0891b2, var(--cyan));
+    }
+    .bar-center-mark {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.35);
+      z-index: 2;
+    }
+
+    .leds {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .led {
+      padding: 10px 8px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      text-align: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+    .led small {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      opacity: 0.7;
+      margin-top: 2px;
+    }
+    .led.on {
+      background: rgba(34, 211, 238, 0.2);
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.25);
+    }
+
+    /* Setup Guide Table */
+    .guide-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 720px) {
+      .guide-grid { grid-template-columns: 1fr; }
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+    .tip-list {
+      margin: 0;
+      padding-left: 18px;
+      color: #cbd5e1;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+    .tip-list strong { color: var(--yellow); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-wrap">
+        <h1>AC_tilt — Mobile Tilt Wheel</h1>
+        <p>PC Companion Dashboard &amp; Live Virtual Xbox 360 Telemetry</p>
+      </div>
+      <div class="badges">
+        <div class="badge">
+          <span id="phone-dot" class="dot"></span>
+          <span id="phone-status">Waiting for phone...</span>
+        </div>
+        <div class="badge">
+          <span id="driver-dot" class="dot warn"></span>
+          <span id="driver-status">Checking ViGEmBus...</span>
+        </div>
+        <div class="badge" id="rate-badge">0 Hz</div>
+      </div>
+    </header>
+
+    <div id="driver-alert" class="alert-banner">
+      <strong>Virtual Xbox 360 Driver (ViGEmBus) Not Active — Running in Preview Mode.</strong><br />
+      You can test your phone tilt &amp; pedals live below right now. To send inputs into Assetto Corsa, double-click
+      <code>install_driver.bat</code> in this project folder once (approves the official Nefarius ViGEmBus installer),
+      then restart <code>start.bat</code>.
+    </div>
+
+    <div class="grid">
+      <!-- Connect Phone Card -->
+      <section class="card">
+        <h2>1. Connect Android Phone</h2>
+        <div id="qr-box" class="qr-box">Loading QR...</div>
+        <div id="phone-url" class="url-box">https://...</div>
+        <ol class="qr-steps">
+          <li>Ensure your phone and PC are on the <strong>same Wi-Fi</strong>.</li>
+          <li>Scan the QR code (or type the URL into Android Chrome).</li>
+          <li>On the local HTTPS warning, tap <strong>Advanced → Proceed</strong> (safe — local self-signed cert required for tilt sensors).</li>
+          <li>Rotate phone to landscape and tap <strong>TAP TO DRIVE</strong>.</li>
+        </ol>
+      </section>
+
+      <!-- Live Telemetry Card -->
+      <section class="card">
+        <h2>2. Live Controller Telemetry <span id="mode-tag" style="color:var(--yellow); float:right;">SIMPLE</span></h2>
+        <div class="telemetry-top">
+          <div class="wheel-wrap">
+            <svg class="wheel-svg" viewBox="0 0 260 260">
+              <circle cx="130" cy="130" r="115" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4" stroke-dasharray="4 8" />
+              <g id="pc-wheel" transform="rotate(0 130 130)">
+                <circle cx="130" cy="130" r="95" fill="none" stroke="#2a3245" stroke-width="18" />
+                <rect x="124" y="25" width="12" height="20" rx="3" fill="#ffcf33" />
+                <path d="M 45 100 A 95 95 0 0 0 45 160" fill="none" stroke="#ff3b5c" stroke-width="5" stroke-linecap="round" />
+                <path d="M 215 100 A 95 95 0 0 1 215 160" fill="none" stroke="#ff3b5c" stroke-width="5" stroke-linecap="round" />
+                <path d="M 44 130 L 106 130 M 154 130 L 216 130 M 130 154 L 130 216" stroke="#1e2433" stroke-width="15" stroke-linecap="round" />
+                <circle cx="130" cy="130" r="30" fill="#131722" stroke="#364159" stroke-width="3" />
+              </g>
+            </svg>
+            <div class="wheel-metrics" id="pc-steer-text">0% (0.0°)</div>
+          </div>
+
+          <div class="bars">
+            <div class="bar-row">
+              <label><span>Steering (Left Stick X)</span><span id="lbl-steer">0%</span></label>
+              <div class="bar-track">
+                <div class="bar-center-mark"></div>
+                <div id="bar-steer" class="bar-fill steer"></div>
+              </div>
+            </div>
+            <div class="bar-row">
+              <label><span>Throttle (RT)</span><span id="lbl-gas">0%</span></label>
+              <div class="bar-track"><div id="bar-gas" class="bar-fill gas"></div></div>
+            </div>
+            <div class="bar-row">
+              <label><span>Brake (LT)</span><span id="lbl-brake">0%</span></label>
+              <div class="bar-track"><div id="bar-brake" class="bar-fill brake"></div></div>
+            </div>
+            <div class="bar-row">
+              <label><span>Clutch (Right Stick Y / A)</span><span id="lbl-clutch">0%</span></label>
+              <div class="bar-track"><div id="bar-clutch" class="bar-fill clutch"></div></div>
+            </div>
+            <div class="bar-row">
+              <label>
+                <span>Force Feedback Rumble <button id="btn-test-ffb" class="test-btn" type="button">Test Rumble</button></span>
+                <span id="lbl-ffb">0% (idle)</span>
+              </label>
+              <div class="bar-track"><div id="bar-ffb" class="bar-fill ffb"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="leds">
+          <div id="led-shift_down" class="led">SHIFT −<small>LB</small></div>
+          <div id="led-shift_up" class="led">SHIFT +<small>RB</small></div>
+          <div id="led-handbrake" class="led">HANDBRAKE<small>B</small></div>
+          <div id="led-camera" class="led">CAMERA<small>Y</small></div>
+          <div id="led-lights" class="led">LIGHTS<small>X</small></div>
+          <div id="led-reset" class="led">RESET<small>BACK</small></div>
+          <div id="led-pause" class="led">PAUSE<small>START</small></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Assetto Corsa Setup Guide -->
+    <section class="card">
+      <h2>3. Assetto Corsa &amp; Content Manager Setup</h2>
+      <div class="guide-grid">
+        <div>
+          <table>
+            <thead>
+              <tr><th>Phone Control</th><th>Xbox 360 Mapping</th><th>AC Binding</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Phone Tilt</td><td>Left Stick X</td><td>Steering</td></tr>
+              <tr><td>Gas / Throttle</td><td>Right Trigger (RT)</td><td>Throttle</td></tr>
+              <tr><td>Brake</td><td>Left Trigger (LT)</td><td>Brakes</td></tr>
+              <tr><td>Shift + / Shift −</td><td>RB / LB</td><td>Shift Up / Shift Down</td></tr>
+              <tr><td>HB</td><td>Button B</td><td>Handbrake</td></tr>
+              <tr><td>Clutch (Optional)</td><td>Right Stick Y or Button A</td><td>Clutch</td></tr>
+              <tr><td>CAM / LIGHTS</td><td>Button Y / Button X</td><td>Change Camera / Headlights</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <ul class="tip-list">
+            <li>In Assetto Corsa (or Content Manager → Settings → Assetto Corsa → Controls), set Input Method to <strong>Wheel</strong> or <strong>Gamepad</strong> (Xbox 360 Controller).</li>
+            <li>For the sharpest real-wheel feel, use <strong>Wheel</strong> mode (or Gamepad mode with <strong>Steering Speed = 100%</strong>, <strong>Speed Sensitivity = 0%–10%</strong>, <strong>Filter = 0%</strong>, <strong>Gamma = 1.0</strong>) so your phone's own curve &amp; smoothing handle everything cleanly!</li>
+            <li>Turn off <strong>Automatic Shifting</strong> in AC's Driving Assists if you want to shift manually with the phone paddles.</li>
+            <li>If your phone cannot load the URL, allow Python/port <strong>8443</strong> on Private networks in Windows Firewall.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    async function loadInfo() {
+      try {
+        const res = await fetch("/api/info");
+        const data = await res.json();
+        $("phone-url").textContent = data.phone_url;
+        $("qr-box").innerHTML = data.qr_svg;
+        updateDriverUI(data.driver);
+      } catch (e) {
+        $("phone-url").textContent = "Failed to load server info";
+      }
+    }
+
+    function updateDriverUI(driver) {
+      if (!driver) return;
+      if (driver.driver_ready) {
+        $("driver-dot").className = "dot ok";
+        $("driver-status").textContent = "Xbox 360 Controller Active";
+        $("driver-alert").classList.remove("visible");
+      } else {
+        $("driver-dot").className = "dot warn";
+        $("driver-status").textContent = "Preview Mode (Install ViGEmBus)";
+        $("driver-alert").classList.add("visible");
+      }
+    }
+
+    function applyTelemetry(msg) {
+      updateDriverUI(msg.driver);
+      if (msg.connected) {
+        $("phone-dot").className = "dot ok";
+        $("phone-status").textContent = `Phone Connected (${msg.phone_ip || "LAN"})`;
+      } else {
+        $("phone-dot").className = "dot";
+        $("phone-status").textContent = "Waiting for phone...";
+      }
+      $("rate-badge").textContent = `${Math.round(msg.hz || 0)} Hz`;
+
+      const s = msg.state || {};
+      $("mode-tag").textContent = (s.mode || "simple").toUpperCase();
+
+      const steer = Number(s.steering || 0);
+      const deg = Number(s.raw_angle || 0);
+      const steerPct = Math.round(steer * 100);
+      $("pc-wheel").setAttribute("transform", `rotate(${(steer * 135).toFixed(1)} 130 130)`);
+      $("pc-steer-text").textContent = `${steerPct > 0 ? "+" : ""}${steerPct}% (${deg.toFixed(1)}°)`;
+      $("lbl-steer").textContent = `${steerPct > 0 ? "+" : ""}${steerPct}%`;
+
+      const barSteer = $("bar-steer");
+      const w = Math.abs(steer) * 50;
+      barSteer.style.left = steer >= 0 ? "50%" : `${50 - w}%`;
+      barSteer.style.width = `${w}%`;
+
+      const gasPct = Math.round((s.throttle || 0) * 100);
+      const brakePct = Math.round((s.brake || 0) * 100);
+      const clutchPct = Math.round((s.clutch || 0) * 100);
+
+      $("bar-gas").style.width = `${gasPct}%`;
+      $("lbl-gas").textContent = `${gasPct}%`;
+      $("bar-brake").style.width = `${brakePct}%`;
+      $("lbl-brake").textContent = `${brakePct}%`;
+      $("bar-clutch").style.width = `${clutchPct}%`;
+      $("lbl-clutch").textContent = `${clutchPct}%`;
+
+      const ffb = msg.ffb || {};
+      const ffbPct = Math.round((ffb.intensity || 0) * 100);
+      $("bar-ffb").style.width = `${ffbPct}%`;
+      const srcLabel = ffb.ac_active ? (ffb.source === "idle" ? "AC telemetry ready" : ffb.source) : (ffb.source || "idle");
+      $("lbl-ffb").textContent = `${ffbPct}% (${srcLabel})`;
+
+      ["shift_down", "shift_up", "handbrake", "camera", "lights", "reset", "pause"].forEach((k) => {
+        const el = $(`led-${k}`);
+        if (el) el.classList.toggle("on", Boolean(s[k]));
+      });
+    }
+
+    function connectMonitor() {
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      const ws = new WebSocket(`${proto}//${location.host}/ws/monitor`);
+      ws.onmessage = (ev) => {
+        try {
+          applyTelemetry(JSON.parse(ev.data));
+        } catch {}
+      };
+      ws.onclose = () => setTimeout(connectMonitor, 1500);
+      ws.onerror = () => ws.close();
+    }
+
+    $("btn-test-ffb").addEventListener("click", () => {
+      fetch("/api/test-ffb", { method: "POST" }).catch(() => {});
+    });
+
+    loadInfo();
+    connectMonitor();
+  </script>
+</body>
+</html>

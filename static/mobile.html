@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090b10" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>AC_tilt</title>
+  <link rel="stylesheet" href="/static/mobile.css?v=3" />
+</head>
+<body class="mode-simple">
+
+  <!-- Portrait Orientation Helper -->
+  <div id="portrait-overlay" class="overlay hidden">
+    <div class="overlay-card">
+      <div class="rotate-icon">📱↻</div>
+      <h2>Rotate to Landscape</h2>
+      <p>Hold your phone sideways like a steering wheel for the best driving ergonomics.</p>
+      <button id="btn-ignore-portrait" class="btn-ghost" type="button">Use in Portrait Anyway</button>
+    </div>
+  </div>
+
+  <!-- Start / Calibration Launch Overlay -->
+  <div id="start-overlay" class="overlay">
+    <div class="overlay-card start-card">
+      <div class="brand-badge">ASSETTO CORSA</div>
+      <h1>AC_tilt</h1>
+      <p>Hold your phone in <strong>landscape</strong> like a steering wheel, then tap below to activate tilt sensors, keep the screen awake, and enter fullscreen.</p>
+      <div class="start-mode-picker">
+        <button type="button" class="mode-chip" data-start-mode="auto">
+          <strong>Auto</strong>
+          <span>Just Brake &amp; Gas</span>
+        </button>
+        <button type="button" class="mode-chip active" data-start-mode="simple">
+          <strong>Simple</strong>
+          <span>Pads + Gear Paddles</span>
+        </button>
+        <button type="button" class="mode-chip" data-start-mode="advanced">
+          <strong>Advanced</strong>
+          <span>Analog Sliders + Sim</span>
+        </button>
+      </div>
+      <button id="btn-start-drive" class="btn-primary" type="button">TAP TO DRIVE</button>
+      <div id="start-status" class="start-status">Connecting to PC...</div>
+    </div>
+  </div>
+
+  <!-- Main Racing Cockpit -->
+  <main id="cockpit" class="cockpit">
+
+    <!-- LEFT ZONE: Shift Down + Brake (Simple Pad or Advanced Analog Slider) + Optional Clutch + Handbrake -->
+    <section class="side-zone left-zone">
+      <button id="btn-shift-down" class="paddle-btn paddle-left" data-btn="shift_down" type="button">
+        <span class="paddle-symbol">−</span>
+        <span class="paddle-label">SHIFT</span>
+      </button>
+
+      <div class="pedal-stack">
+        <!-- Optional Analog Clutch Slider (Advanced Mode) -->
+        <div id="clutch-slider-wrap" class="analog-pedal clutch-pedal hidden" data-axis="clutch">
+          <div class="pedal-fill" id="clutch-fill"></div>
+          <div class="pedal-meta">
+            <span class="pedal-name">CLU</span>
+            <span class="pedal-pct" id="clutch-pct">0%</span>
+          </div>
+          <div class="pedal-ticks"><span></span><span></span><span></span><span></span></div>
+        </div>
+
+        <!-- Simple Mode Brake Pad -->
+        <button id="pad-brake" class="simple-pedal brake-pad" type="button">
+          <div class="simple-fill" id="simple-brake-fill"></div>
+          <span class="pedal-title">BRAKE</span>
+          <span class="pedal-sub" id="simple-brake-pct">0%</span>
+        </button>
+
+        <!-- Advanced Mode Analog Brake Slider -->
+        <div id="slider-brake" class="analog-pedal brake-pedal" data-axis="brake">
+          <div class="pedal-fill" id="brake-fill"></div>
+          <div class="pedal-meta">
+            <span class="pedal-name">BRAKE</span>
+            <span class="pedal-pct" id="brake-pct">0%</span>
+          </div>
+          <div class="pedal-ticks"><span></span><span></span><span></span><span></span><span></span></div>
+        </div>
+      </div>
+
+      <button id="btn-handbrake" class="sub-btn hb-btn" data-btn="handbrake" type="button">
+        <span>HB</span>
+      </button>
+    </section>
+
+    <!-- CENTER ZONE: Telemetry Header, Interactive Steering Wheel, Sim Action Bar -->
+    <section class="center-zone">
+      <header class="hud-top">
+        <div class="status-cluster">
+          <span id="conn-dot" class="status-dot offline"></span>
+          <span id="conn-label" class="status-text">Offline</span>
+          <span id="latency-label" class="metric-pill">-- ms</span>
+          <span id="driver-pill" class="metric-pill hidden">Preview</span>
+        </div>
+        <div class="action-cluster">
+          <button id="btn-mode-pill" class="mode-pill" type="button" title="Switch control mode in settings">SIMPLE</button>
+          <button id="btn-recenter" class="icon-btn" type="button" title="Recenter Steering">◎ 0°</button>
+          <button id="btn-fullscreen" class="icon-btn" type="button" title="Toggle Fullscreen">⛶</button>
+          <button id="btn-settings" class="icon-btn" type="button" title="Settings">⚙</button>
+        </div>
+      </header>
+
+      <div class="wheel-stage" id="wheel-stage" title="Tap wheel to recenter">
+        <!-- Steering Arc Background -->
+        <svg class="wheel-svg" viewBox="0 0 260 260" aria-hidden="true">
+          <defs>
+            <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#30384a" />
+              <stop offset="100%" stop-color="#171b24" />
+            </linearGradient>
+          </defs>
+          <!-- Outer scale ticks -->
+          <circle cx="130" cy="130" r="118" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4" stroke-dasharray="4 8" />
+          <!-- Rotating Wheel Group -->
+          <g id="wheel-rotator" transform="rotate(0 130 130)">
+            <!-- Outer rim -->
+            <circle cx="130" cy="130" r="96" fill="none" stroke="url(#rimGrad)" stroke-width="18" />
+            <circle cx="130" cy="130" r="96" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.5" />
+            <!-- Top racing center stripe -->
+            <rect x="124" y="24" width="12" height="20" rx="3" fill="#ffcf33" />
+            <!-- Grip accents -->
+            <path d="M 44 100 A 96 96 0 0 0 44 160" fill="none" stroke="#ff3b5c" stroke-width="5" stroke-linecap="round" opacity="0.85" />
+            <path d="M 216 100 A 96 96 0 0 1 216 160" fill="none" stroke="#ff3b5c" stroke-width="5" stroke-linecap="round" opacity="0.85" />
+            <!-- Spokes -->
+            <path d="M 42 130 L 106 130 M 154 130 L 218 130 M 130 154 L 130 218" stroke="#222836" stroke-width="16" stroke-linecap="round" />
+            <!-- Center Hub -->
+            <circle cx="130" cy="130" r="34" fill="#131720" stroke="#343d52" stroke-width="3" />
+            <circle cx="130" cy="130" r="24" fill="#0c0f15" />
+          </g>
+        </svg>
+
+        <div class="wheel-readout">
+          <div id="angle-val" class="angle-val">0°</div>
+          <div class="recenter-hint">TAP TO ZERO</div>
+        </div>
+      </div>
+
+      <!-- Live Steering Output Bar -->
+      <div class="steer-bar-wrap">
+        <div class="steer-bar-track">
+          <div class="steer-bar-center"></div>
+          <div id="steer-bar-fill" class="steer-bar-fill"></div>
+        </div>
+        <div class="steer-bar-labels">
+          <span>L</span>
+          <span id="steer-pct-label">0%</span>
+          <span>R</span>
+        </div>
+      </div>
+
+      <!-- Extra Sim Buttons Row -->
+      <div id="extra-bar" class="extra-bar">
+        <button class="extra-btn" data-btn="camera" type="button">CAM</button>
+        <button class="extra-btn" data-btn="lights" type="button">LIGHTS</button>
+        <button class="extra-btn" data-btn="reset" type="button">RESET</button>
+        <button class="extra-btn" data-btn="pause" type="button">PAUSE</button>
+      </div>
+    </section>
+
+    <!-- RIGHT ZONE: Shift Up + Throttle (Simple Pad or Advanced Analog Slider) -->
+    <section class="side-zone right-zone">
+      <button id="btn-shift-up" class="paddle-btn paddle-right" data-btn="shift_up" type="button">
+        <span class="paddle-symbol">+</span>
+        <span class="paddle-label">SHIFT</span>
+      </button>
+
+      <div class="pedal-stack">
+        <!-- Simple Mode Gas Pad -->
+        <button id="pad-throttle" class="simple-pedal throttle-pad" type="button">
+          <div class="simple-fill" id="simple-throttle-fill"></div>
+          <span class="pedal-title">GAS</span>
+          <span class="pedal-sub" id="simple-throttle-pct">0%</span>
+        </button>
+
+        <!-- Advanced Mode Analog Throttle Slider -->
+        <div id="slider-throttle" class="analog-pedal throttle-pedal" data-axis="throttle">
+          <div class="pedal-fill" id="throttle-fill"></div>
+          <div class="pedal-meta">
+            <span class="pedal-name">THROTTLE</span>
+            <span class="pedal-pct" id="throttle-pct">0%</span>
+          </div>
+          <div class="pedal-ticks"><span></span><span></span><span></span><span></span><span></span></div>
+        </div>
+      </div>
+
+      <!-- Optional Digital Clutch button when clutch slider is hidden in Simple mode -->
+      <button id="btn-clutch-digital" class="sub-btn clutch-btn hidden" data-btn="clutch_digital" type="button">
+        <span>CLUTCH</span>
+      </button>
+    </section>
+  </main>
+
+  <!-- Settings Drawer Modal -->
+  <aside id="settings-modal" class="settings-modal hidden" aria-hidden="true">
+    <div class="settings-backdrop" id="settings-backdrop"></div>
+    <div class="settings-panel">
+      <div class="settings-header">
+        <h2>Controller Settings</h2>
+        <button id="btn-close-settings" class="icon-btn" type="button">✕</button>
+      </div>
+
+      <div class="settings-body">
+        <!-- Live Steering Preview inside settings -->
+        <div class="setting-preview">
+          <div class="preview-header">
+            <span>Live Steering Curve Test</span>
+            <span id="preview-steer-val">0% (0°)</span>
+          </div>
+          <div class="steer-bar-track">
+            <div class="steer-bar-center"></div>
+            <div id="preview-steer-fill" class="steer-bar-fill"></div>
+          </div>
+        </div>
+
+        <!-- Control Mode Selector -->
+        <div class="setting-group">
+          <label class="group-title">Control Mode</label>
+          <div class="segmented segmented-3">
+            <button type="button" class="seg-btn" data-mode="auto">Auto</button>
+            <button type="button" class="seg-btn" data-mode="simple">Simple</button>
+            <button type="button" class="seg-btn" data-mode="advanced">Advanced</button>
+          </div>
+          <p class="setting-help" id="mode-desc">
+            Simple: Easy full-press Gas &amp; Brake pads + Gearshift paddles + Handbrake.
+          </p>
+        </div>
+
+        <!-- Steering Max Lock Angle -->
+        <div class="setting-group">
+          <div class="slider-row">
+            <label for="set-max-angle">Steering Max Tilt Angle</label>
+            <span id="val-max-angle" class="slider-val">55°</span>
+          </div>
+          <input id="set-max-angle" type="range" min="25" max="90" step="5" value="55" />
+          <p class="setting-help">Lower = faster/more sensitive steering. Higher = finer precision.</p>
+        </div>
+
+        <!-- Steering Linearity / Gamma -->
+        <div class="setting-group">
+          <div class="slider-row">
+            <label for="set-gamma">Steering Gamma (Center Stability)</label>
+            <span id="val-gamma" class="slider-val">1.35</span>
+          </div>
+          <input id="set-gamma" type="range" min="1.0" max="2.4" step="0.05" value="1.35" />
+          <p class="setting-help">1.00 = linear. 1.3–1.6 gives steady straights with quick corner lock.</p>
+        </div>
+
+        <!-- Steering Deadzone -->
+        <div class="setting-group">
+          <div class="slider-row">
+            <label for="set-deadzone">Center Deadzone</label>
+            <span id="val-deadzone" class="slider-val">2%</span>
+          </div>
+          <input id="set-deadzone" type="range" min="0" max="15" step="1" value="2" />
+        </div>
+
+        <!-- Steering Smoothing -->
+        <div class="setting-group">
+          <div class="slider-row">
+            <label for="set-smoothing">Tilt Smoothing</label>
+            <span id="val-smoothing" class="slider-val">25%</span>
+          </div>
+          <input id="set-smoothing" type="range" min="0" max="75" step="5" value="25" />
+          <p class="setting-help">Reduces hand jitter. Keep under 35% for crisp response.</p>
+        </div>
+
+        <!-- Simple Mode Pedal Ramp -->
+        <div class="setting-group" id="group-simple-ramp">
+          <div class="slider-row">
+            <label for="set-simple-ramp">Gas / Brake Pedal Ramp</label>
+            <span id="val-simple-ramp" class="slider-val">140 ms</span>
+          </div>
+          <input id="set-simple-ramp" type="range" min="0" max="450" step="20" value="140" />
+          <p class="setting-help">0 ms = instant 100% throttle/brake. 120–220 ms helps prevent wheelspin.</p>
+        </div>
+
+        <!-- Force Feedback Vibration Strength -->
+        <div class="setting-group">
+          <div class="slider-row">
+            <label for="set-ffb-strength">Force Feedback Rumble Strength</label>
+            <span id="val-ffb-strength" class="slider-val">80%</span>
+          </div>
+          <div class="ffb-row">
+            <input id="set-ffb-strength" type="range" min="10" max="100" step="5" value="80" />
+            <button id="btn-test-ffb" class="btn-ghost small-btn" type="button">Test</button>
+          </div>
+          <p class="setting-help">Vibrates on kerbs, tire slip, ABS, gravel &amp; crashes from Assetto Corsa.</p>
+        </div>
+
+        <!-- Toggles -->
+        <div class="setting-toggles">
+          <label class="toggle-row">
+            <span>Force Feedback Vibration (AC Rumble)</span>
+            <input id="set-ffb" type="checkbox" checked />
+          </label>
+          <label class="toggle-row">
+            <span>Invert Steering</span>
+            <input id="set-invert" type="checkbox" />
+          </label>
+          <label class="toggle-row">
+            <span>Show Clutch Control</span>
+            <input id="set-clutch" type="checkbox" />
+          </label>
+          <label class="toggle-row">
+            <span>Show Extra Sim Buttons (Cam / Lights / Reset / Pause)</span>
+            <input id="set-extras" type="checkbox" checked />
+          </label>
+          <label class="toggle-row">
+            <span>Haptic Vibration on Shifts &amp; Buttons</span>
+            <input id="set-haptics" type="checkbox" checked />
+          </label>
+        </div>
+
+        <div class="settings-footer">
+          <button id="btn-reset-defaults" class="btn-ghost" type="button">Reset Defaults</button>
+          <button id="btn-save-close" class="btn-primary small" type="button">Done</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <script src="/static/mobile.js?v=3"></script>
+</body>
+</html>

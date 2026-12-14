@@ -1,0 +1,820 @@
+:root {
+  --bg: #080a0f;
+  --panel: #11151f;
+  --panel-2: #181e2c;
+  --border: rgba(255, 255, 255, 0.1);
+  --text: #eef2f8;
+  --muted: #8b95a8;
+  --gas: #10d876;
+  --gas-dim: rgba(16, 216, 118, 0.18);
+  --brake: #ff3b5c;
+  --brake-dim: rgba(255, 59, 92, 0.18);
+  --clutch: #3b82f6;
+  --clutch-dim: rgba(59, 130, 246, 0.2);
+  --accent: #ffcf33;
+  --cyan: #22d3ee;
+  --radius: 14px;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 20%, #141a28 0%, var(--bg) 72%);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  touch-action: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Overlays */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(6, 8, 13, 0.92);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.overlay-card {
+  width: min(460px, 94vw);
+  background: linear-gradient(160deg, #151b29 0%, #0d111a 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  padding: 20px 24px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+.brand-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 59, 92, 0.18);
+  border: 1px solid rgba(255, 59, 92, 0.45);
+  color: #ff6b84;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  margin-bottom: 8px;
+}
+
+.overlay-card h1, .overlay-card h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.overlay-card p {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.rotate-icon {
+  font-size: 40px;
+  margin-bottom: 8px;
+}
+
+.start-mode-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.mode-chip {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 10px 8px;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.mode-chip strong {
+  font-size: 14px;
+}
+
+.mode-chip span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.mode-chip.active {
+  border-color: var(--accent);
+  background: rgba(255, 207, 51, 0.12);
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 14px 20px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ff3b5c 0%, #e11d48 100%);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(255, 59, 92, 0.35);
+}
+
+.btn-primary.small {
+  width: auto;
+  padding: 10px 22px;
+  font-size: 13px;
+}
+
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--text);
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.start-status {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Main 3-column Landscape Cockpit */
+.cockpit {
+  display: grid;
+  grid-template-columns: minmax(140px, 24vw) 1fr minmax(140px, 24vw);
+  width: 100vw;
+  height: 100dvh;
+  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  gap: 10px;
+}
+
+/* Side Zones */
+.side-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+}
+
+/* Gearshift Paddles (1.5x height for easy thumb shifting) */
+.paddle-btn {
+  flex: 0 0 87px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(180deg, #22293a 0%, #141824 100%);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 12px rgba(0, 0, 0, 0.4);
+  transition: transform 0.05s ease, border-color 0.05s ease, box-shadow 0.05s ease;
+}
+
+.paddle-symbol {
+  font-size: 34px;
+  line-height: 1;
+}
+
+.paddle-label {
+  font-size: 14px;
+  letter-spacing: 1.8px;
+  color: var(--muted);
+}
+
+.paddle-left.active {
+  transform: scale(0.97);
+  border-color: var(--accent);
+  background: linear-gradient(180deg, rgba(255, 207, 51, 0.35), rgba(255, 207, 51, 0.12));
+  box-shadow: 0 0 20px rgba(255, 207, 51, 0.35);
+}
+
+.paddle-right.active {
+  transform: scale(0.97);
+  border-color: var(--cyan);
+  background: linear-gradient(180deg, rgba(34, 211, 238, 0.35), rgba(34, 211, 238, 0.12));
+  box-shadow: 0 0 20px rgba(34, 211, 238, 0.35);
+}
+
+/* Pedal Stack */
+.pedal-stack {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 8px;
+}
+
+/* Mode visibility */
+body.mode-auto .analog-pedal,
+body.mode-auto .paddle-btn,
+body.mode-auto .sub-btn {
+  display: none !important;
+}
+
+body.mode-auto .pedal-title {
+  font-size: 24px;
+}
+
+body.mode-simple .analog-pedal {
+  display: none !important;
+}
+
+body.mode-advanced .simple-pedal {
+  display: none !important;
+}
+
+/* Simple Mode Pedal Pads */
+.simple-pedal {
+  position: relative;
+  flex: 1;
+  border-radius: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, #171c28 0%, #0e121a 100%);
+  color: var(--text);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.simple-pedal .simple-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0%;
+  pointer-events: none;
+  transition: opacity 0.08s;
+}
+
+.brake-pad {
+  border-color: rgba(255, 59, 92, 0.45);
+}
+.brake-pad .simple-fill {
+  background: linear-gradient(0deg, rgba(255, 59, 92, 0.65), rgba(255, 59, 92, 0.22));
+}
+.brake-pad.active {
+  border-color: var(--brake);
+  box-shadow: 0 0 24px rgba(255, 59, 92, 0.35);
+}
+
+.throttle-pad {
+  border-color: rgba(16, 216, 118, 0.45);
+}
+.throttle-pad .simple-fill {
+  background: linear-gradient(0deg, rgba(16, 216, 118, 0.65), rgba(16, 216, 118, 0.22));
+}
+.throttle-pad.active {
+  border-color: var(--gas);
+  box-shadow: 0 0 24px rgba(16, 216, 118, 0.35);
+}
+
+.pedal-title {
+  position: relative;
+  z-index: 2;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.pedal-sub {
+  position: relative;
+  z-index: 2;
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.72);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Advanced Mode Analog Sliders */
+.analog-pedal {
+  position: relative;
+  flex: 1;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #131823 0%, #0b0e16 100%);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  touch-action: none;
+}
+
+.analog-pedal.clutch-pedal {
+  flex: 0 0 38%;
+  border-color: rgba(59, 130, 246, 0.45);
+}
+
+.analog-pedal.brake-pedal {
+  border-color: rgba(255, 59, 92, 0.45);
+}
+
+.analog-pedal.throttle-pedal {
+  border-color: rgba(16, 216, 118, 0.45);
+}
+
+.analog-pedal .pedal-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0%;
+  pointer-events: none;
+}
+
+.brake-pedal .pedal-fill {
+  background: linear-gradient(0deg, #ff3b5c 0%, rgba(255, 59, 92, 0.32) 100%);
+  border-top: 2px solid #ff8da1;
+}
+
+.throttle-pedal .pedal-fill {
+  background: linear-gradient(0deg, #10d876 0%, rgba(16, 216, 118, 0.32) 100%);
+  border-top: 2px solid #7ef4b8;
+}
+
+.clutch-pedal .pedal-fill {
+  background: linear-gradient(0deg, #3b82f6 0%, rgba(59, 130, 246, 0.32) 100%);
+  border-top: 2px solid #93c5fd;
+}
+
+.pedal-meta {
+  position: relative;
+  z-index: 2;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.pedal-name {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.pedal-pct {
+  font-size: 16px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.pedal-ticks {
+  position: absolute;
+  inset: 22% 14% 12% 14%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.pedal-ticks span {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Sub-buttons (Handbrake / Digital Clutch) */
+.sub-btn {
+  flex: 0 0 46px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  background: #161b26;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  cursor: pointer;
+}
+
+.hb-btn.active {
+  border-color: #f97316;
+  background: rgba(249, 115, 22, 0.32);
+  box-shadow: 0 0 18px rgba(249, 115, 22, 0.4);
+}
+
+.clutch-btn.active {
+  border-color: var(--clutch);
+  background: rgba(59, 130, 246, 0.32);
+  box-shadow: 0 0 18px rgba(59, 130, 246, 0.4);
+}
+
+/* Center Zone */
+.center-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.hud-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(17, 21, 31, 0.85);
+  border: 1px solid var(--border);
+}
+
+.status-cluster, .action-cluster {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.7);
+}
+.status-dot.online {
+  background: var(--gas);
+  box-shadow: 0 0 8px rgba(16, 216, 118, 0.7);
+}
+
+.status-text {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.metric-pill {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+#driver-pill {
+  color: var(--accent);
+  background: rgba(255, 207, 51, 0.14);
+}
+
+.mode-pill {
+  border: 1px solid rgba(255, 207, 51, 0.45);
+  background: rgba(255, 207, 51, 0.12);
+  color: var(--accent);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  cursor: pointer;
+}
+
+.icon-btn {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.icon-btn:active {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* Wheel Stage */
+.wheel-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.wheel-svg {
+  height: min(100%, 215px);
+  width: auto;
+  max-width: 100%;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.55));
+}
+
+.wheel-readout {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.angle-val {
+  font-size: 17px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.recenter-hint {
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* Steering Output Bar */
+.steer-bar-wrap {
+  width: min(320px, 95%);
+}
+
+.steer-bar-track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.steer-bar-center {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.35);
+  z-index: 2;
+}
+
+.steer-bar-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--cyan), #38bdf8);
+  border-radius: 999px;
+}
+
+.steer-bar-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Extra Sim Buttons */
+.extra-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  width: min(340px, 100%);
+}
+
+.extra-btn {
+  padding: 9px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(20, 25, 37, 0.9);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  cursor: pointer;
+}
+
+.extra-btn.active {
+  color: #fff;
+  border-color: var(--cyan);
+  background: rgba(34, 211, 238, 0.22);
+}
+
+/* Settings Modal */
+.settings-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.settings-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(4px);
+}
+
+.settings-panel {
+  position: relative;
+  z-index: 2;
+  width: min(420px, 92vw);
+  height: 100%;
+  background: #10141e;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  box-shadow: -16px 0 40px rgba(0, 0, 0, 0.6);
+}
+
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-header h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.settings-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 18px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  touch-action: pan-y;
+}
+
+.setting-preview {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.preview-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: var(--muted);
+}
+
+.setting-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.group-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 4px;
+  border-radius: 10px;
+}
+
+.segmented.segmented-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.ffb-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ffb-row input[type="range"] {
+  flex: 1;
+}
+
+.small-btn {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.seg-btn {
+  padding: 9px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.seg-btn.active {
+  background: var(--accent);
+  color: #111;
+}
+
+.slider-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.slider-val {
+  color: var(--cyan);
+  font-variant-numeric: tabular-nums;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--cyan);
+  height: 24px;
+}
+
+.setting-help {
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.setting-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.toggle-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--gas);
+}
+
+.settings-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-height: 390px) {
+  .paddle-btn { flex-basis: 69px; }
+  .sub-btn { flex-basis: 38px; }
+  .hud-top { padding: 4px 8px; }
+  .extra-btn { padding: 6px 4px; font-size: 10px; }
+}
