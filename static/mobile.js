@@ -10,12 +10,11 @@
     deadzone: 2,            // percent (0..15)
     smoothing: 25,          // percent (0..75)
     simpleRampMs: 140,      // ms ramp for Auto/Simple gas/brake (0..450)
-    ffbEnabled: true,       // force feedback rumble vibration from AC / XInput
-    ffbStrength: 80,        // percent (10..100)
+    ffbEnabled: true,       // real Xbox 360 controller rumble vibration
+    ffbStrength: 70,        // percent (10..100)
     invertSteering: false,
     showClutch: false,
     showExtras: true,
-    haptics: true,
   };
 
   let settings = loadSettings();
@@ -110,7 +109,6 @@
   const setInvert = $("set-invert");
   const setClutch = $("set-clutch");
   const setExtras = $("set-extras");
-  const setHaptics = $("set-haptics");
 
   const wheelSvg = wheelStage.querySelector(".wheel-svg");
 
@@ -146,6 +144,7 @@
     pause: false,
     reset: false,
   };
+  const buttonLatchUntil = {}; // Ensures even very quick taps are sent for >= 90ms
 
   const output = {
     steering: 0,
@@ -178,17 +177,6 @@
   function wrapAngle180(deg) {
     let a = ((deg + 180) % 360 + 360) % 360 - 180;
     return a;
-  }
-
-  function vibrate(ms = 14) {
-    if (settings.haptics && !ffbWasVibrating && navigator.vibrate) {
-      ffbVibeEndAt = Math.max(ffbVibeEndAt, performance.now() + ms);
-      try {
-        navigator.vibrate(ms);
-      } catch {
-        // ignore
-      }
-    }
   }
 
   function getScreenAngle() {
@@ -278,7 +266,6 @@
     setInvert.checked = Boolean(settings.invertSteering);
     setClutch.checked = Boolean(settings.showClutch);
     setExtras.checked = Boolean(settings.showExtras);
-    setHaptics.checked = Boolean(settings.haptics);
 
     // Release pedals & hidden buttons when switching modes to prevent stuck input
     simpleHeld.throttle = false;
@@ -439,7 +426,6 @@
       zeroOffsetDeg = 0;
     }
     smoothDeltaDeg = 0;
-    vibrate(22);
     wheelStage.animate(
       [{ transform: "scale(0.95)" }, { transform: "scale(1)" }],
       { duration: 140, easing: "ease-out" }
@@ -455,10 +441,10 @@
     startOverlay.classList.add("hidden");
     zeroOffsetDeg = 0;
     smoothDeltaDeg = 0;
-    // Unlock Android Chrome vibration API on user gesture
+    // Silent 1ms unlock so Android Chrome allows Assetto Corsa FFB rumble
     if (navigator.vibrate) {
       try {
-        navigator.vibrate(25);
+        navigator.vibrate(1);
       } catch {}
     }
     await enableSensors();
@@ -486,7 +472,6 @@
       el.setPointerCapture?.(e.pointerId);
       simpleHeld[key] = true;
       el.classList.add("active");
-      vibrate(10);
     };
 
     const release = (e) => {
@@ -522,7 +507,6 @@
       el.setPointerCapture?.(e.pointerId);
       activePointerAxes.set(e.pointerId, { el, axis });
       updateAnalogFromPointer(el, axis, e.clientY);
-      vibrate(8);
     });
 
     el.addEventListener("pointermove", (e) => {
@@ -568,8 +552,8 @@
       activeIds.add(e.pointerId);
       el.setPointerCapture?.(e.pointerId);
       buttons[key] = true;
+      buttonLatchUntil[key] = performance.now() + 90;
       el.classList.add("active");
-      vibrate(key.startsWith("shift_") ? 18 : 12);
     };
 
     const release = (e) => {
@@ -699,11 +683,6 @@
     settings.showExtras = setExtras.checked;
     saveSettings();
     applySettingsToUI();
-  });
-
-  setHaptics.addEventListener("change", () => {
-    settings.haptics = setHaptics.checked;
-    saveSettings();
   });
 
   btnResetDefaults.addEventListener("click", () => {
@@ -865,11 +844,9 @@
       ffbLight = 0;
     }
 
-    // Continuous controller-style vibration (no choppy pulsing):
-    // Turn motor on continuously while rumble is active (refreshing every 500ms
-    // so it never cuts out mid-slide), and stop immediately when grip returns.
-    // Higher ffbStrength lowers the trigger threshold so subtle slip/kerbs trigger too.
-    const triggerThreshold = clamp(0.65 - (settings.ffbStrength / 100) * 0.5, 0.12, 0.6);
+    // Continuous controller-style vibration driven by real Xbox 360 rumble:
+    // Higher ffbStrength lowers the trigger threshold (70% -> 0.14, 100% -> 0.04).
+    const triggerThreshold = clamp(0.39 - (settings.ffbStrength / 100) * 0.35, 0.04, 0.38);
     const shouldRumble = settings.ffbEnabled && ffbIntensity >= triggerThreshold;
 
     if (wheelSvg) {
@@ -941,18 +918,19 @@
     // 4. Send over WebSocket at ~60Hz when started & connected
     if (started && wsConnected && ws && ws.readyState === WebSocket.OPEN) {
       const allowManualGears = settings.mode !== "auto";
+      const isPressed = (k) => buttons[k] || now < (buttonLatchUntil[k] || 0);
       const packet = {
         steering: settingsOpen ? 0 : Number(output.steering.toFixed(4)),
         throttle: settingsOpen ? 0 : Number(output.throttle.toFixed(3)),
         brake: settingsOpen ? 0 : Number(output.brake.toFixed(3)),
         clutch: settingsOpen ? 0 : Number(output.clutch.toFixed(3)),
-        shift_up: !settingsOpen && allowManualGears && buttons.shift_up,
-        shift_down: !settingsOpen && allowManualGears && buttons.shift_down,
-        handbrake: !settingsOpen && allowManualGears && buttons.handbrake,
-        camera: !settingsOpen && buttons.camera,
-        lights: !settingsOpen && buttons.lights,
-        pause: !settingsOpen && buttons.pause,
-        reset: !settingsOpen && buttons.reset,
+        shift_up: !settingsOpen && allowManualGears && isPressed("shift_up"),
+        shift_down: !settingsOpen && allowManualGears && isPressed("shift_down"),
+        handbrake: !settingsOpen && allowManualGears && isPressed("handbrake"),
+        camera: !settingsOpen && isPressed("camera"),
+        lights: !settingsOpen && isPressed("lights"),
+        pause: !settingsOpen && isPressed("pause"),
+        reset: !settingsOpen && isPressed("reset"),
         raw_angle: Number(output.raw_angle.toFixed(1)),
         mode: settings.mode,
       };

@@ -286,19 +286,19 @@
         <div class="setting-group">
           <div class="slider-row">
             <label for="set-ffb-strength">Force Feedback Sensitivity</label>
-            <span id="val-ffb-strength" class="slider-val">80%</span>
+            <span id="val-ffb-strength" class="slider-val">70%</span>
           </div>
           <div class="ffb-row">
-            <input id="set-ffb-strength" type="range" min="10" max="100" step="5" value="80" />
+            <input id="set-ffb-strength" type="range" min="10" max="100" step="5" value="70" />
             <button id="btn-test-ffb" class="btn-ghost small-btn" type="button">Test</button>
           </div>
-          <p class="setting-help">Continuous rumble on off-track, tire slip, hard kerbs &amp; impacts. Lower = only big hits.</p>
+          <p class="setting-help">Uses the game's real Xbox 360 controller rumble. Higher = feels lighter rumble too.</p>
         </div>
 
         <!-- Toggles -->
         <div class="setting-toggles">
           <label class="toggle-row">
-            <span>Force Feedback Vibration (AC Rumble)</span>
+            <span>Force Feedback Vibration</span>
             <input id="set-ffb" type="checkbox" checked />
           </label>
           <label class="toggle-row">
@@ -313,10 +313,6 @@
             <span>Show Extra Sim Buttons (Cam / Lights / Reset / Pause)</span>
             <input id="set-extras" type="checkbox" checked />
           </label>
-          <label class="toggle-row">
-            <span>Haptic Vibration on Shifts &amp; Buttons</span>
-            <input id="set-haptics" type="checkbox" checked />
-          </label>
         </div>
 
         <div class="settings-footer">
@@ -327,6 +323,6 @@
     </div>
   </aside>
 
-  <script src="/static/mobile.js?v=6"></script>
+  <script src="/static/mobile.js?v=11"></script>
 </body>
 </html>

@@ -442,8 +442,7 @@
       const ffb = msg.ffb || {};
       const ffbPct = Math.round((ffb.intensity || 0) * 100);
       $("bar-ffb").style.width = `${ffbPct}%`;
-      const srcLabel = ffb.ac_active ? (ffb.source === "idle" ? "AC telemetry ready" : ffb.source) : (ffb.source || "idle");
-      $("lbl-ffb").textContent = `${ffbPct}% (${srcLabel})`;
+      $("lbl-ffb").textContent = `${ffbPct}% (${ffb.source || "idle"})`;
 
       ["shift_down", "shift_up", "handbrake", "camera", "lights", "reset", "pause"].forEach((k) => {
         const el = $(`led-${k}`);

@@ -23,7 +23,6 @@ import qrcode
 import qrcode.image.svg
 import uvicorn
 
-from ffb import ACPhysicsFFBReader
 from gamepad import VirtualWheelGamepad
 from tls_utils import ensure_tls_cert, get_primary_lan_ip
 
@@ -40,7 +39,6 @@ class ControllerHub:
 
     def __init__(self) -> None:
         self.gamepad = VirtualWheelGamepad()
-        self.ac_ffb = ACPhysicsFFBReader()
         self.active_phone: Optional[WebSocket] = None
         self.phone_ip: Optional[str] = None
         self.monitors: Set[WebSocket] = set()
@@ -115,7 +113,6 @@ class ControllerHub:
                 "light": round(self.ffb_light, 3),
                 "intensity": round(self.ffb_intensity, 3),
                 "source": self.ffb_source,
-                "ac_active": self.ac_ffb.ac_active,
             },
         }
 
@@ -164,7 +161,7 @@ async def _watchdog_loop() -> None:
 
 
 async def _ffb_loop() -> None:
-    """Streams dual-source Force Feedback (XInput rumble + AC Shared Memory) to phone."""
+    """Streams real Xbox 360 controller rumble (XInput) from the game to the phone."""
     last_sent_intensity = -1.0
     while True:
         await asyncio.sleep(0.04)  # 25 Hz FFB updates
@@ -172,18 +169,15 @@ async def _ffb_loop() -> None:
 
         x_heavy = hub.gamepad.xinput_large
         x_light = hub.gamepad.xinput_small
-        ac_heavy, ac_light = hub.ac_ffb.sample()
 
         if now < hub.test_ffb_until:
             heavy, light, source = 0.85, 0.65, "test"
-        elif max(x_heavy, x_light) >= max(ac_heavy, ac_light) and max(x_heavy, x_light) > 0.02:
-            heavy, light, source = x_heavy, x_light, "xinput"
-        elif max(ac_heavy, ac_light) > 0.02:
-            heavy, light, source = ac_heavy, ac_light, "ac"
+        elif max(x_heavy, x_light) > 0.02:
+            heavy, light, source = x_heavy, x_light, "xbox"
         else:
             heavy, light, source = 0.0, 0.0, "idle"
 
-        intensity = min(1.0, max(heavy, light * 0.85))
+        intensity = min(1.0, max(heavy, light))
         hub.ffb_heavy = heavy
         hub.ffb_light = light
         hub.ffb_intensity = intensity
@@ -247,7 +241,6 @@ async def lifespan(_app: FastAPI):
     finally:
         watchdog_task.cancel()
         ffb_task.cancel()
-        hub.ac_ffb.close()
         hub.gamepad.reset_neutral()
 
 
