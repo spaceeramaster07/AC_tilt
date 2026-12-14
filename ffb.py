@@ -94,7 +94,10 @@ class ACPhysicsFFBReader:
         self._last_packet_id: int = -1
         self._last_packet_change: float = 0.0
         self._prev_susp = [0.0, 0.0, 0.0, 0.0]
-        self._prev_ff = 0.0
+        self._susp_initialized: bool = False
+        self._smooth_heavy: float = 0.0
+        self._smooth_light: float = 0.0
+        self._active_frames: int = 0
         self.ac_active: bool = False
 
     def _try_attach(self) -> bool:
@@ -151,52 +154,90 @@ class ACPhysicsFFBReader:
         # If AC is paused or in menus, packetId stops incrementing
         if (now - self._last_packet_change) > 0.35 or pkt <= 0:
             self.ac_active = False
+            self._susp_initialized = False
+            self._smooth_heavy = 0.0
+            self._smooth_light = 0.0
+            self._active_frames = 0
             return 0.0, 0.0
 
         self.ac_active = True
-        speed = abs(float(data.speedKmh))
-        if speed < 5.0:
-            self._prev_susp = [float(data.suspensionTravel[i]) for i in range(4)]
-            self._prev_ff = float(data.finalFF)
+        susp_now = [float(data.suspensionTravel[i]) for i in range(4)]
+        if not self._susp_initialized:
+            self._prev_susp = susp_now
+            self._susp_initialized = True
             return 0.0, 0.0
 
-        # 1. Off-track gravel/grass rumble
+        speed = abs(float(data.speedKmh))
+        if speed < 15.0:
+            self._prev_susp = susp_now
+            self._smooth_heavy = 0.0
+            self._smooth_light = 0.0
+            self._active_frames = 0
+            return 0.0, 0.0
+
+        # 1. Off-track gravel / grass (1+ tyres outside track)
         tyres_out = int(data.numberOfTyresOut)
         offtrack = 0.0
-        if tyres_out > 0:
-            speed_factor = _clamp(speed / 70.0, 0.35, 1.0)
-            offtrack = _clamp((0.35 + (tyres_out / 4.0) * 0.65) * speed_factor, 0.0, 0.95)
+        if tyres_out >= 1:
+            speed_factor = _clamp(speed / 75.0, 0.35, 1.0)
+            offtrack = _clamp((0.35 + (tyres_out / 4.0) * 0.55) * speed_factor, 0.0, 0.9)
 
-        # 2. Tire slip / drift / wheelspin (triggers cleanly on cornering slip & wheelspin)
-        max_slip = max(abs(float(data.wheelSlip[i])) for i in range(4))
-        slip_rumble = 0.0
-        if max_slip > 0.45:
-            slip_rumble = _clamp((max_slip - 0.45) / 2.2, 0.0, 0.9)
+        # 2. Split Front vs Rear wheel slip so UNDERSTEER is detected just as clearly as wheelspin!
+        # AC wheel order: [0]=FL, [1]=FR, [2]=RL, [3]=RR
+        front_slip = max(abs(float(data.wheelSlip[0])), abs(float(data.wheelSlip[1])))
+        rear_slip = max(abs(float(data.wheelSlip[2])), abs(float(data.wheelSlip[3])))
+        steer_mag = abs(float(data.steerAngle))
+        brake_val = float(data.brake)
 
-        # 3. Kerbs / bumps via suspension travel velocity
-        susp_now = [float(data.suspensionTravel[i]) for i in range(4)]
+        # Front understeer (scrubbing front tyres while turning) or front lockup under braking
+        understeer_rumble = 0.0
+        if steer_mag > 0.07 and speed > 22.0 and front_slip > 0.72:
+            understeer_rumble = _clamp((front_slip - 0.72) / 1.15, 0.0, 0.85)
+        elif brake_val > 0.25 and front_slip > 0.88:
+            understeer_rumble = _clamp((front_slip - 0.88) / 1.4, 0.0, 0.85)
+
+        # Rear wheelspin / oversteer drift
+        oversteer_rumble = 0.0
+        if rear_slip > 1.25:
+            oversteer_rumble = _clamp((rear_slip - 1.25) / 2.6, 0.0, 0.85)
+
+        # 3. Real crashes / hard impacts only (ignore normal road ripples & small bumps)
         max_susp_delta = max(abs(susp_now[i] - self._prev_susp[i]) for i in range(4))
         self._prev_susp = susp_now
-        kerb_rumble = _clamp((max_susp_delta - 0.0018) * 55.0, 0.0, 0.95)
+        kerb_rumble = 0.0
+        if max_susp_delta > 0.011:
+            kerb_rumble = _clamp((max_susp_delta - 0.011) * 45.0, 0.0, 0.85)
 
-        # 4. Steering Force Feedback load & sudden spikes (finalFF from AC physics)
-        ff_now = float(data.finalFF)
-        ff_spike = abs(ff_now - self._prev_ff)
-        self._prev_ff = ff_now
-        ff_load = _clamp((abs(ff_now) - 0.25) * 0.9, 0.0, 0.7)
-        ff_rumble = max(ff_load, _clamp((ff_spike - 0.06) * 2.2, 0.0, 0.85))
-
-        # 5. Impact / crash shock via G-forces
         g_mag = math.sqrt(
             float(data.accG[0]) ** 2
             + float(data.accG[1]) ** 2
             + float(data.accG[2]) ** 2
         )
-        crash_rumble = _clamp((g_mag - 2.2) / 2.5, 0.0, 1.0)
+        crash_rumble = _clamp((g_mag - 3.6) / 2.5, 0.0, 1.0)
 
-        # 6. ABS pulse under braking
-        abs_rumble = 0.6 if float(data.abs) > 0.02 and float(data.brake) > 0.2 else 0.0
+        # 4. Heavy ABS lockup under hard braking
+        abs_rumble = 0.5 if float(data.abs) > 0.05 and brake_val > 0.45 else 0.0
 
-        heavy = _clamp(max(crash_rumble, offtrack, kerb_rumble * 0.9), 0.0, 1.0)
-        light = _clamp(max(slip_rumble, abs_rumble, ff_rumble, kerb_rumble * 0.6), 0.0, 1.0)
-        return heavy, light
+        raw_heavy = _clamp(max(crash_rumble, offtrack, kerb_rumble * 0.85), 0.0, 1.0)
+        raw_light = _clamp(max(understeer_rumble, oversteer_rumble, abs_rumble), 0.0, 1.0)
+
+        # Debounce 1-frame glitches (require 2 consecutive active frames = ~80ms, except big crashes)
+        if max(raw_heavy, raw_light) > 0.12:
+            self._active_frames += 1
+        else:
+            self._active_frames = 0
+
+        if self._active_frames < 2 and crash_rumble < 0.45:
+            raw_heavy = 0.0
+            raw_light = 0.0
+
+        # Smooth output slightly so rumble transitions cleanly without random blips
+        self._smooth_heavy = 0.35 * self._smooth_heavy + 0.65 * raw_heavy
+        self._smooth_light = 0.35 * self._smooth_light + 0.65 * raw_light
+
+        if self._smooth_heavy < 0.08:
+            self._smooth_heavy = 0.0
+        if self._smooth_light < 0.08:
+            self._smooth_light = 0.0
+
+        return self._smooth_heavy, self._smooth_light

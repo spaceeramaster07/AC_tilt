@@ -127,6 +127,9 @@
   let zeroOffsetDeg = 0;     // Optional manual fine-trim offset (0° = true horizon)
   let landscapeSide = 1;     // +1 = top-left (angle 90), -1 = top-right (angle 270)
   let smoothDeltaDeg = 0;
+  let filtAx = 0;            // Vibration-filtered gravity X component
+  let filtAy = 0;            // Vibration-filtered gravity Y component
+  let ffbVibeEndAt = 0;      // Timestamp when current motor vibration burst finishes
 
   // Input state
   const simpleHeld = { throttle: false, brake: false };
@@ -179,6 +182,7 @@
 
   function vibrate(ms = 14) {
     if (settings.haptics && !ffbWasVibrating && navigator.vibrate) {
+      ffbVibeEndAt = Math.max(ffbVibeEndAt, performance.now() + ms);
       try {
         navigator.vibrate(ms);
       } catch {
@@ -338,29 +342,51 @@
 
   // ---- Tilt Sensors (Gravity atan2 primary, DeviceOrientation fallback) ----
   // Always calibrated so TRUE LEVEL LANDSCAPE = 0° (straight ahead).
+  // Filters ax/ay directly before atan2 so vibration-motor oscillations cancel
+  // out cleanly instead of shaking the steering angle.
   function handleDeviceMotion(ev) {
     const acc = ev.accelerationIncludingGravity;
     if (!acc || acc.x == null || acc.y == null) return;
 
     const ax = acc.x;
     const ay = acc.y;
+    const az = acc.z ?? 0;
+
     // Ignore when phone is lying flat horizontally (gravity all on Z axis)
     if (Math.hypot(ax, ay) < 2.2) return;
+
+    const now = performance.now();
+    const motorActive = now < ffbVibeEndAt + 60;
+
+    // During vibration, reject extreme mechanical shock spikes (> 1.45g or < 0.55g)
+    // and apply stronger vector smoothing to cancel symmetrical motor oscillations.
+    const totalG = Math.hypot(ax, ay, az);
+    if (!hasMotionSample) {
+      filtAx = ax;
+      filtAy = ay;
+    } else if (motorActive && (totalG > 14.2 || totalG < 5.4)) {
+      // Drop pure motor-spike outlier sample
+      return;
+    } else {
+      const vecAlpha = motorActive ? 0.82 : 0.22;
+      filtAx = vecAlpha * filtAx + (1 - vecAlpha) * ax;
+      filtAy = vecAlpha * filtAy + (1 - vecAlpha) * ay;
+    }
 
     const screenAngle = getScreenAngle();
     if (screenAngle === 90) {
       landscapeSide = 1;
     } else if (screenAngle === 270 || screenAngle === -90) {
       landscapeSide = -1;
-    } else if (!hasMotionSample && Math.abs(ax) > 5.5 && Math.abs(ay) < 4.5) {
+    } else if (!hasMotionSample && Math.abs(filtAx) > 5.5 && Math.abs(filtAy) < 4.5) {
       // Auto-detect landscape side if browser hasn't updated screen.orientation.angle
-      landscapeSide = ax >= 0 ? 1 : -1;
+      landscapeSide = filtAx >= 0 ? 1 : -1;
     }
 
     // Landscape-primary (top-left, side=+1): level => ax=+9.8, ay=0 => atan2(ay, ax) = 0°
     // Landscape-secondary (top-right, side=-1): level => ax=-9.8, ay=0 => atan2(-ay, -ax) = 0°
     const angleRad =
-      landscapeSide === 1 ? Math.atan2(ay, ax) : Math.atan2(-ay, -ax);
+      landscapeSide === 1 ? Math.atan2(filtAy, filtAx) : Math.atan2(-filtAy, -filtAx);
 
     rawTiltDeg = (angleRad * 180) / Math.PI;
     hasMotionSample = true;
@@ -833,18 +859,22 @@
     }
 
     // 2b. Force Feedback Vibration + Wheel Glow
-    if (now - ffbLastUpdatedAt > 350) {
+    if (now - ffbLastUpdatedAt > 300) {
       ffbIntensity = 0;
       ffbHeavy = 0;
       ffbLight = 0;
     }
-    const ffbScaled = settings.ffbEnabled
-      ? clamp(ffbIntensity * (settings.ffbStrength / 100), 0, 1)
-      : 0;
+
+    // Continuous controller-style vibration (no choppy pulsing):
+    // Turn motor on continuously while rumble is active (refreshing every 500ms
+    // so it never cuts out mid-slide), and stop immediately when grip returns.
+    // Higher ffbStrength lowers the trigger threshold so subtle slip/kerbs trigger too.
+    const triggerThreshold = clamp(0.65 - (settings.ffbStrength / 100) * 0.5, 0.12, 0.6);
+    const shouldRumble = settings.ffbEnabled && ffbIntensity >= triggerThreshold;
 
     if (wheelSvg) {
-      if (ffbScaled > 0.08) {
-        const glowPx = Math.round(12 + ffbScaled * 24);
+      if (shouldRumble) {
+        const glowPx = Math.round(14 + ffbIntensity * 22);
         const glowColor = ffbHeavy >= ffbLight ? "rgba(255, 59, 92, 0.8)" : "rgba(255, 207, 51, 0.75)";
         wheelSvg.style.filter = `drop-shadow(0 0 ${glowPx}px ${glowColor})`;
       } else {
@@ -852,20 +882,19 @@
       }
     }
 
-    // Use a 160ms motor-friendly cadence (45ms..200ms pulses) so Android's
-    // VibratorService never throttles or aborts the motor before spin-up.
     if (started && !settingsOpen && navigator.vibrate) {
-      if (ffbScaled > 0.08) {
-        if (now - ffbLastPulseAt >= 160) {
+      if (shouldRumble) {
+        ffbVibeEndAt = now + 220;
+        if (!ffbWasVibrating || now - ffbLastPulseAt >= 480) {
           ffbLastPulseAt = now;
-          const pulseMs = ffbScaled >= 0.75 ? 200 : Math.round(45 + ffbScaled * 135);
           try {
-            navigator.vibrate(pulseMs);
+            navigator.vibrate(750);
           } catch {}
           ffbWasVibrating = true;
         }
-      } else if (ffbWasVibrating && now - ffbLastPulseAt >= 180) {
+      } else if (ffbWasVibrating) {
         ffbWasVibrating = false;
+        ffbVibeEndAt = now + 60;
         try {
           navigator.vibrate(0);
         } catch {}
