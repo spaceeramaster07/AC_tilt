@@ -269,40 +269,6 @@
       color: #fff;
       box-shadow: 0 0 16px rgba(34, 211, 238, 0.25);
     }
-
-    /* Setup Guide Table */
-    .guide-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-    }
-    @media (max-width: 720px) {
-      .guide-grid { grid-template-columns: 1fr; }
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
-    th, td {
-      text-align: left;
-      padding: 8px 10px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-    }
-    th {
-      color: var(--muted);
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.7px;
-    }
-    .tip-list {
-      margin: 0;
-      padding-left: 18px;
-      color: #cbd5e1;
-      font-size: 13px;
-      line-height: 1.65;
-    }
-    .tip-list strong { color: var(--yellow); }
   </style>
 </head>
 <body>
@@ -406,37 +372,6 @@
         </div>
       </section>
     </div>
-
-    <!-- Assetto Corsa Setup Guide -->
-    <section class="card">
-      <h2>3. Assetto Corsa &amp; Content Manager Setup</h2>
-      <div class="guide-grid">
-        <div>
-          <table>
-            <thead>
-              <tr><th>Phone Control</th><th>Xbox 360 Mapping</th><th>AC Binding</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>Phone Tilt</td><td>Left Stick X</td><td>Steering</td></tr>
-              <tr><td>Gas / Throttle</td><td>Right Trigger (RT)</td><td>Throttle</td></tr>
-              <tr><td>Brake</td><td>Left Trigger (LT)</td><td>Brakes</td></tr>
-              <tr><td>Shift + / Shift −</td><td>RB / LB</td><td>Shift Up / Shift Down</td></tr>
-              <tr><td>HB</td><td>Button B</td><td>Handbrake</td></tr>
-              <tr><td>Clutch (Optional)</td><td>Right Stick Y or Button A</td><td>Clutch</td></tr>
-              <tr><td>CAM / LIGHTS</td><td>Button Y / Button X</td><td>Change Camera / Headlights</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div>
-          <ul class="tip-list">
-            <li>In Assetto Corsa (or Content Manager → Settings → Assetto Corsa → Controls), set Input Method to <strong>Wheel</strong> or <strong>Gamepad</strong> (Xbox 360 Controller).</li>
-            <li>For the sharpest real-wheel feel, use <strong>Wheel</strong> mode (or Gamepad mode with <strong>Steering Speed = 100%</strong>, <strong>Speed Sensitivity = 0%–10%</strong>, <strong>Filter = 0%</strong>, <strong>Gamma = 1.0</strong>) so your phone's own curve &amp; smoothing handle everything cleanly!</li>
-            <li>Turn off <strong>Automatic Shifting</strong> in AC's Driving Assists if you want to shift manually with the phone paddles.</li>
-            <li>If your phone cannot load the URL, allow Python/port <strong>8443</strong> on Private networks in Windows Firewall.</li>
-          </ul>
-        </div>
-      </div>
-    </section>
   </div>
 
   <script>

@@ -164,37 +164,39 @@ class ACPhysicsFFBReader:
         tyres_out = int(data.numberOfTyresOut)
         offtrack = 0.0
         if tyres_out > 0:
-            speed_factor = _clamp(speed / 90.0, 0.25, 1.0)
-            offtrack = _clamp((tyres_out / 4.0) * 0.75 * speed_factor, 0.0, 0.8)
+            speed_factor = _clamp(speed / 70.0, 0.35, 1.0)
+            offtrack = _clamp((0.35 + (tyres_out / 4.0) * 0.65) * speed_factor, 0.0, 0.95)
 
-        # 2. Tire slip / drift / wheelspin (light high-freq buzz)
+        # 2. Tire slip / drift / wheelspin (triggers cleanly on cornering slip & wheelspin)
         max_slip = max(abs(float(data.wheelSlip[i])) for i in range(4))
         slip_rumble = 0.0
-        if max_slip > 1.1:
-            slip_rumble = _clamp((max_slip - 1.1) / 3.5, 0.0, 0.75)
+        if max_slip > 0.45:
+            slip_rumble = _clamp((max_slip - 0.45) / 2.2, 0.0, 0.9)
 
-        # 3. Kerbs / bumps via suspension travel velocity & sharp FFB torque spike
+        # 3. Kerbs / bumps via suspension travel velocity
         susp_now = [float(data.suspensionTravel[i]) for i in range(4)]
         max_susp_delta = max(abs(susp_now[i] - self._prev_susp[i]) for i in range(4))
         self._prev_susp = susp_now
-        kerb_rumble = _clamp((max_susp_delta - 0.004) * 32.0, 0.0, 0.85)
+        kerb_rumble = _clamp((max_susp_delta - 0.0018) * 55.0, 0.0, 0.95)
 
+        # 4. Steering Force Feedback load & sudden spikes (finalFF from AC physics)
         ff_now = float(data.finalFF)
         ff_spike = abs(ff_now - self._prev_ff)
         self._prev_ff = ff_now
-        ff_rumble = _clamp((ff_spike - 0.14) * 1.4, 0.0, 0.65)
+        ff_load = _clamp((abs(ff_now) - 0.25) * 0.9, 0.0, 0.7)
+        ff_rumble = max(ff_load, _clamp((ff_spike - 0.06) * 2.2, 0.0, 0.85))
 
-        # 4. Impact / crash shock via G-forces
+        # 5. Impact / crash shock via G-forces
         g_mag = math.sqrt(
             float(data.accG[0]) ** 2
             + float(data.accG[1]) ** 2
             + float(data.accG[2]) ** 2
         )
-        crash_rumble = _clamp((g_mag - 3.0) / 3.0, 0.0, 1.0)
+        crash_rumble = _clamp((g_mag - 2.2) / 2.5, 0.0, 1.0)
 
-        # 5. ABS pulse under heavy braking
-        abs_rumble = 0.45 if float(data.abs) > 0.05 and float(data.brake) > 0.25 else 0.0
+        # 6. ABS pulse under braking
+        abs_rumble = 0.6 if float(data.abs) > 0.02 and float(data.brake) > 0.2 else 0.0
 
-        heavy = _clamp(max(crash_rumble, offtrack, kerb_rumble * 0.85), 0.0, 1.0)
-        light = _clamp(max(slip_rumble, abs_rumble, ff_rumble, kerb_rumble * 0.5), 0.0, 1.0)
+        heavy = _clamp(max(crash_rumble, offtrack, kerb_rumble * 0.9), 0.0, 1.0)
+        light = _clamp(max(slip_rumble, abs_rumble, ff_rumble, kerb_rumble * 0.6), 0.0, 1.0)
         return heavy, light

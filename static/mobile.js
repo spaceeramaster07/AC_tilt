@@ -178,7 +178,7 @@
   }
 
   function vibrate(ms = 14) {
-    if (settings.haptics && navigator.vibrate) {
+    if (settings.haptics && !ffbWasVibrating && navigator.vibrate) {
       try {
         navigator.vibrate(ms);
       } catch {
@@ -429,6 +429,12 @@
     startOverlay.classList.add("hidden");
     zeroOffsetDeg = 0;
     smoothDeltaDeg = 0;
+    // Unlock Android Chrome vibration API on user gesture
+    if (navigator.vibrate) {
+      try {
+        navigator.vibrate(25);
+      } catch {}
+    }
     await enableSensors();
     requestWakeLock();
     try {
@@ -632,13 +638,21 @@
   });
 
   btnTestFfb.addEventListener("click", () => {
-    if (!navigator.vibrate) return;
-    const scale = clamp(settings.ffbStrength / 100, 0.15, 1);
-    const p1 = Math.round(50 * scale);
-    const p2 = Math.round(130 * scale);
-    const p3 = Math.round(220 * scale);
+    if (!navigator.vibrate) {
+      btnTestFfb.textContent = "Unsupported";
+      setTimeout(() => { btnTestFfb.textContent = "Test"; }, 1800);
+      return;
+    }
+    const scale = clamp(settings.ffbStrength / 100, 0.25, 1);
+    const p1 = Math.round(90 * scale);
+    const p2 = Math.round(180 * scale);
+    const p3 = Math.round(280 * scale);
     try {
-      navigator.vibrate([p1, 45, p2, 45, p3]);
+      const ok = navigator.vibrate([p1, 55, p2, 55, p3]);
+      if (!ok) {
+        btnTestFfb.textContent = "Blocked";
+        setTimeout(() => { btnTestFfb.textContent = "Test"; }, 1800);
+      }
     } catch {
       // ignore
     }
@@ -818,8 +832,8 @@
       output.clutch = settings.showClutch ? analogValues.clutch : 0;
     }
 
-    // 2b. Force Feedback PWM Vibration + Wheel Glow
-    if (now - ffbLastUpdatedAt > 280) {
+    // 2b. Force Feedback Vibration + Wheel Glow
+    if (now - ffbLastUpdatedAt > 350) {
       ffbIntensity = 0;
       ffbHeavy = 0;
       ffbLight = 0;
@@ -830,25 +844,27 @@
 
     if (wheelSvg) {
       if (ffbScaled > 0.08) {
-        const glowPx = Math.round(12 + ffbScaled * 22);
-        const glowColor = ffbHeavy >= ffbLight ? "rgba(255, 59, 92, 0.75)" : "rgba(255, 207, 51, 0.7)";
+        const glowPx = Math.round(12 + ffbScaled * 24);
+        const glowColor = ffbHeavy >= ffbLight ? "rgba(255, 59, 92, 0.8)" : "rgba(255, 207, 51, 0.75)";
         wheelSvg.style.filter = `drop-shadow(0 0 ${glowPx}px ${glowColor})`;
       } else {
         wheelSvg.style.filter = "drop-shadow(0 12px 24px rgba(0, 0, 0, 0.55))";
       }
     }
 
+    // Use a 160ms motor-friendly cadence (45ms..200ms pulses) so Android's
+    // VibratorService never throttles or aborts the motor before spin-up.
     if (started && !settingsOpen && navigator.vibrate) {
-      if (ffbScaled > 0.06) {
-        if (now - ffbLastPulseAt >= 75) {
+      if (ffbScaled > 0.08) {
+        if (now - ffbLastPulseAt >= 160) {
           ffbLastPulseAt = now;
-          const pulseMs = ffbScaled >= 0.78 ? 95 : Math.round(16 + ffbScaled * 56);
+          const pulseMs = ffbScaled >= 0.75 ? 200 : Math.round(45 + ffbScaled * 135);
           try {
             navigator.vibrate(pulseMs);
           } catch {}
           ffbWasVibrating = true;
         }
-      } else if (ffbWasVibrating) {
+      } else if (ffbWasVibrating && now - ffbLastPulseAt >= 180) {
         ffbWasVibrating = false;
         try {
           navigator.vibrate(0);
