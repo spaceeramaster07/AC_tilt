@@ -1,49 +1,39 @@
 # AC_tilt
 
-Turn your Android phone (or iPhone) into a low-latency Wi-Fi tilt steering wheel controller for **Assetto Corsa** on Windows, emulating a real **Xbox 360 Controller** via ViGEmBus with live Force Feedback rumble.
+Use your phone as a tilt steering wheel for **Assetto Corsa** over Wi-Fi — no app install needed on your phone.
 
-## Features
-- **Gimbal-Lock-Free Landscape Tilt Steering**: Gravity-vector `atan2` math keeps true horizontal landscape at `0°` with one-tap fine Recenter (`◎ 0°`).
-- **3 Switchable Control Modes** (switch live inside `⚙ Settings`, persisted on your phone):
-  - **Auto**: Automatic gears — giant full-height **BRAKE** and **GAS** pads.
-  - **Simple**: Full-press **BRAKE** & **GAS** pads (with configurable anti-wheelspin ramp) + large `1.5×` **SHIFT − / SHIFT +** paddles + **HB** handbrake.
-  - **Advanced**: Precision **0–100% Analog Touch Sliders** for Brake, Throttle, and optional Clutch + large shift paddles + Handbrake + Cam / Lights / Reset / Pause.
-- **Dual-Source Force Feedback Vibration**: Streams real rumble to your phone from both **Xbox 360 XInput FFB** and **Assetto Corsa Shared Memory (`Local\acpmf_physics`)** (kerbs, tire slip, off-track gravel, ABS, and impacts).
-- **Tunable Feel**: Max tilt lock angle (`25°–90°`), Steering Gamma, Deadzone, Smoothing, Invert Steering, FFB strength slider + test button, Wake Lock, and Fullscreen.
-- **PC Companion Dashboard** (`https://localhost:8443/pc`): Scannable QR code, live wheel/pedal/FFB telemetry, and a Test Rumble button.
-- **Safety Failsafe**: Automatically centers steering and releases all pedals if Wi-Fi drops or the browser tab switches away.
+## What It Does
+- **Tilt to steer** by holding your phone sideways like a steering wheel
+- **3 driving modes** you can switch anytime in Settings:
+  - **Auto**: Just big Brake & Gas pads (for automatic gears)
+  - **Simple**: Brake & Gas pads + big Shift `+` / `−` paddles + Handbrake
+  - **Advanced**: Smooth touch sliders for Brake, Throttle, and Clutch + paddles + extra buttons (Camera, Lights, Reset, Pause)
+- **Phone vibration (Force Feedback)** when you hit kerbs, gravel, tire slip, or crashes
+- **Adjustable feel** right on your phone (steering angle, sensitivity, vibration strength, and one-tap recenter)
 
-## Setup
+## How to Set Up
 
-1. **Create a Python virtual environment & install dependencies**
-   ```powershell
-   python -m venv .venv
-   .\.venv\Scripts\python.exe -m pip install fastapi "uvicorn[standard]" cryptography qrcode
-   $env:VGAMEPAD_SKIP_VIGEMBUS_INSTALL = "true"
-   .\.venv\Scripts\python.exe -m pip install vgamepad
-   ```
+### 1. First-Time Setup (PC)
+Make sure you have **Python** installed on Windows, then open a terminal in this folder and run:
 
-2. **Install the Virtual Xbox 360 Driver (One-Time)**
-   - Double-click `install_driver.bat` to install the official Nefarius **ViGEmBus** driver.
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install fastapi "uvicorn[standard]" cryptography qrcode
+$env:VGAMEPAD_SKIP_VIGEMBUS_INSTALL = "true"
+.\.venv\Scripts\python.exe -m pip install vgamepad
+```
 
-3. **Run AC_tilt**
-   - Double-click `start.bat` (or run `.\.venv\Scripts\python.exe server.py`).
-   - Open the PC Dashboard at `https://localhost:8443/pc` or scan the QR code printed in the terminal.
+Next, double-click **`install_driver.bat`** once to install the virtual Xbox controller driver.
 
-4. **Connect Your Phone**
-   - Connect your phone to the **same Wi-Fi** as your PC and scan the QR code (`https://<PC-IP>:8443`).
-   - Tap **Advanced → Proceed** on the local self-signed HTTPS warning *(required by mobile browsers to unlock tilt sensors over LAN)*.
-   - Hold your phone in landscape, choose **Auto**, **Simple**, or **Advanced**, and tap **TAP TO DRIVE**.
+### 2. Start Driving
+1. Double-click **`start.bat`** on your PC — a dashboard with a QR code will open.
+2. Make sure your phone and PC are on the **same Wi-Fi**.
+3. Scan the QR code with your phone and open the link in Chrome.
+4. On the browser warning page, tap **Advanced → Proceed**.
+5. Hold your phone sideways, pick **Auto**, **Simple**, or **Advanced**, and tap **TAP TO DRIVE**.
 
-## Assetto Corsa Mapping
-| Phone Control | Xbox 360 Output | Assetto Corsa Binding |
-|---|---|---|
-| Phone Tilt | Left Stick X | Steering |
-| Gas / Throttle | Right Trigger (RT) | Throttle |
-| Brake | Left Trigger (LT) | Brakes |
-| Shift + / Shift − | RB / LB | Shift Up / Shift Down |
-| HB | Button B | Handbrake |
-| Clutch (optional) | Right Stick Y / Button A | Clutch |
-| CAM / LIGHTS / RESET / PAUSE | Y / X / Back / Start | Camera / Headlights / Reset / Pause |
-
-**Recommended AC Settings**: Set Assetto Corsa's own steering Filter to `0%`, Gamma to `1.0`, and Steering Speed to `100%`, then tune feel directly in your phone's `⚙ Settings` drawer.
+### 3. In Assetto Corsa
+- Select **Xbox 360 Controller** in Assetto Corsa's control settings.
+- Steering, Gas, Brake, Shift paddles, and Handbrake work automatically.
+- If using **Auto** mode, turn **Automatic Shifting** on in Assetto Corsa.
+- Tap the wheel center on your phone anytime to recenter it.
